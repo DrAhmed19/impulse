@@ -134,13 +134,5 @@
     "match": ["id", "in"],
     "fonts": ["Chakra Petch"],
     "fallbacks": ["Microsoft YaHei UI"]
-  },
-  {
-    "tag": "ar",
-    "name": "العربية",
-    "script": "arabic",
-    "match": ["ar"],
-    "fonts": ["Segoe UI"],
-    "fallbacks": ["Segoe UI", "Tahoma", "Chakra Petch", "Microsoft YaHei UI"]
   }
 ]

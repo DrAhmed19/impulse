@@ -29,7 +29,6 @@ export const App = () => {
     // The page's lang and script pick its font stack (`index.css`).
     useEffect(() => {
         document.documentElement.lang = words.tag;
-        document.documentElement.dir = words.tag === 'ar' ? 'rtl' : 'ltr';
         document.documentElement.dataset.script = locale?.script ?? 'default';
     }, [words.tag, locale?.script]);
     // On the root: the body and the dialog's top layer read it too.

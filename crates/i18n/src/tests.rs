@@ -106,7 +106,7 @@ fn every_shipped_language_has_its_file_and_english_comes_first() {
         assert!(!language.fonts.is_empty(), "{}: a font", language.tag);
     }
     let own: Vec<_> = LANGUAGES.iter().filter(|language| language.needs_font()).map(|language| language.tag).collect();
-    assert_eq!(own, ["zh-CN", "zh-TW", "ja", "ko", "ru", "uk", "hi", "ar"]);
+    assert_eq!(own, ["zh-CN", "zh-TW", "ja", "ko", "ru", "uk", "hi"]);
 }
 
 #[test]

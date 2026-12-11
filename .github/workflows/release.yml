@@ -5,6 +5,10 @@ on:
   push:
     tags:
       - 'v*'
+    # This fork publishes by a push to the release branch: the tag is the workspace version's.
+    branches:
+      - release
+  workflow_dispatch:
 
 jobs:
   release:
@@ -25,9 +29,20 @@ jobs:
         with:
           token: ${{ secrets.TWEAK_UI_TOKEN || github.token }}
 
+      - name: Name the tag
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($env:GITHUB_REF_TYPE -ne 'tag') {
+            $manifest = Get-Content Cargo.toml -Raw
+            if ($manifest -notmatch '(?ms)\[workspace\.package\].*?^version\s*=\s*"([^"]+)"') { throw 'No workspace version.' }
+            $tag = "v$($Matches[1])"
+          }
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
       - name: Check the tag and take its notes
         shell: pwsh
-        run: ./scripts/release-notes.ps1 -Tag $env:GITHUB_REF_NAME -Output release-notes.md
+        run: ./scripts/release-notes.ps1 -Tag $env:RELEASE_TAG -Output release-notes.md
 
       - uses: pnpm/action-setup@v5
         with:
@@ -59,10 +74,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
+          $tag = $env:RELEASE_TAG
           $flags = @('--latest')
           if ($tag.Contains('-')) { $flags = @('--prerelease', '--latest=false') }
           # The zip alone: builds up to 0.8.1 look only for Impulse.exe and update through 0.9.0, the last release with it.
           Compress-Archive -Path target/release/Impulse.exe -DestinationPath target/release/Impulse.zip -CompressionLevel Optimal
           # gh uploads assets to a draft before publishing the immutable release.
-          gh release create $tag target/release/Impulse.zip --verify-tag --title $tag --notes-file release-notes.md @flags
+          gh release create $tag target/release/Impulse.zip --target $env:GITHUB_SHA --title $tag --notes-file release-notes.md @flags

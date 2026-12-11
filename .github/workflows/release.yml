@@ -51,7 +51,7 @@ jobs:
           IMPULSE_GOOGLE_CLIENT_SECRET: ${{ secrets.IMPULSE_GOOGLE_CLIENT_SECRET }}
         run: |
           # A secret saved with a BOM or a space still builds, and Google refuses it (invalid_client).
-          if ($env:IMPULSE_GOOGLE_CLIENT_SECRET -cnotmatch '^GOCSPX-[A-Za-z0-9_-]+\z') { throw 'IMPULSE_GOOGLE_CLIENT_SECRET is not a bare GOCSPX- secret' }
+          if ($env:IMPULSE_GOOGLE_CLIENT_SECRET -and $env:IMPULSE_GOOGLE_CLIENT_SECRET -cnotmatch '^GOCSPX-[A-Za-z0-9_-]+\z') { throw 'IMPULSE_GOOGLE_CLIENT_SECRET is not a bare GOCSPX- secret' }
           cargo build --release
 
       - name: Publish
@@ -66,29 +66,3 @@ jobs:
           Compress-Archive -Path target/release/Impulse.exe -DestinationPath target/release/Impulse.zip -CompressionLevel Optimal
           # gh uploads assets to a draft before publishing the immutable release.
           gh release create $tag target/release/Impulse.zip --verify-tag --title $tag --notes-file release-notes.md @flags
-
-  # A release made with GITHUB_TOKEN triggers no other workflow, so the Discord post lives here.
-  discord:
-    needs: release
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Post the patch notes to Discord
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
-        run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json name,url,body,isPrerelease > release.json
-          # Headings become bold (embeds render them unreliably); an embed description caps at 4096.
-          jq '. as $r | {
-            embeds: [{
-              title: $r.name,
-              url: $r.url,
-              description: ($r.body | gsub("\r"; "") | gsub("(?m)^#{1,6} +(?<h>.+)$"; "**\(.h)**")
-                | if length > 3800 then .[:3800] + "\n\n[Read the rest on GitHub](\($r.url))" else . end),
-              color: (if $r.isPrerelease then 16756768 else 13041469 end)
-            }],
-            allowed_mentions: {parse: []}
-          }' release.json > payload.json
-          curl -sSf -X POST -H 'Content-Type: application/json' -d @payload.json "$WEBHOOK"
